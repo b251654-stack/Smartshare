@@ -1,7 +1,7 @@
 {
-  "name": "SmartShare Creative Workspace",
-  "short_name": "SmartShare",
-  "description": "Create, share, and collaborate on designs.",
+  "name": "PIXORA Creative Workspace",
+  "short_name": "PIXORA",
+  "description": "Create, edit, and share designs with PIXORA.",
   "start_url": "/Smartshare/",
   "display": "standalone",
   "background_color": "#f8f8fc",

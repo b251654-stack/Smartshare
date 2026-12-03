@@ -1,4 +1,4 @@
-import { createClient, type User } from '@supabase/supabase-js';
+import { createClient, FunctionsHttpError, type User } from '@supabase/supabase-js';
 import type { ProjectRecord } from './projects';
 
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -29,6 +29,49 @@ type ProductEventRow = {
   event: string;
   metadata: Json;
   created_at: string;
+};
+
+type AiJobRow = {
+  id: string;
+  user_id: string;
+  feature: string;
+  kind: 'text' | 'image' | 'image_edit' | 'video' | 'voice' | 'speech' | 'translation' | '3d';
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'moderated';
+  prompt: string;
+  input: Json;
+  output: Json | null;
+  credits_used: number;
+  error: string | null;
+  created_at: string;
+  completed_at: string | null;
+};
+
+type UserCreditsRow = {
+  user_id: string;
+  balance: number;
+  lifetime_used: number;
+  updated_at: string;
+};
+
+export type AiBrandProfile = {
+  id?: string;
+  userId: string;
+  name: string;
+  logoUrl: string | null;
+  colors: string[];
+  headingFont: string;
+  bodyFont: string;
+};
+
+type AiBrandRow = {
+  id: string;
+  user_id: string;
+  name: string;
+  logo_url: string | null;
+  colors: Json;
+  heading_font: string;
+  body_font: string;
+  updated_at: string;
 };
 
 type SubscriptionRow = {
@@ -71,6 +114,41 @@ type Database = {
         Update: Partial<SubscriptionRow>;
         Relationships: [];
       };
+      ai_jobs: {
+        Row: AiJobRow;
+        Insert: Omit<AiJobRow, 'id' | 'status' | 'output' | 'error' | 'completed_at' | 'created_at'> &
+          Partial<Pick<AiJobRow, 'id' | 'status' | 'output' | 'error' | 'completed_at' | 'created_at'>>;
+        Update: Partial<AiJobRow>;
+        Relationships: [];
+      };
+      user_credits: {
+        Row: UserCreditsRow;
+        Insert: Partial<UserCreditsRow> & Pick<UserCreditsRow, 'user_id'>;
+        Update: Partial<UserCreditsRow>;
+        Relationships: [];
+      };
+      ai_brand_profiles: {
+        Row: AiBrandRow;
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          logo_url?: string | null;
+          colors: Json;
+          heading_font: string;
+          body_font: string;
+          updated_at?: string;
+        };
+        Update: Partial<{
+          name: string;
+          logo_url: string | null;
+          colors: Json;
+          heading_font: string;
+          body_font: string;
+          updated_at: string;
+        }>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -85,9 +163,9 @@ type Database = {
 };
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim()
-  || 'https://xblmhlcigaodtjukmlti.supabase.co';
+  || 'https://sklinkkljsfbmqqxyqgd.supabase.co';
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-  || 'sb_publishable_VRMjerXl1kA8wFgjDpFShw_BvEuwFsH';
+  || 'sb_publishable_MhT89dp3y4qXcAbq476NxQ_3H08u71S';
 
 export const supabase = supabaseUrl && supabasePublishableKey
   ? createClient<Database>(supabaseUrl, supabasePublishableKey)
@@ -231,7 +309,7 @@ export async function trackProductEvent(
 }
 
 export async function createPhonePeCheckout(
-  plan: 'monthly' | 'yearly'
+  plan: 'monthly' | 'premium_monthly' | 'yearly'
 ): Promise<string> {
   if (!supabase) throw new Error('Supabase is not configured.');
 
@@ -243,4 +321,102 @@ export async function createPhonePeCheckout(
   if (error) throw error;
   if (!data?.checkoutUrl) throw new Error('PhonePe checkout could not be created.');
   return data.checkoutUrl as string;
+}
+
+export type AiGenerationKind = 'text' | 'image' | 'image_edit' | 'video' | 'voice' | 'speech' | 'translation' | '3d';
+
+export type AiGenerationResult = {
+  jobId: string;
+  status: 'completed';
+  output: unknown;
+};
+
+export async function createAiJob(
+  feature: string,
+  kind: AiGenerationKind,
+  prompt: string,
+  input: Record<string, string | number | boolean> = {}
+): Promise<AiGenerationResult> {
+  if (!supabase) throw new Error('Supabase is required for AI generation.');
+
+  const { data, error } = await supabase.functions.invoke('ai-create-job', {
+    body: { feature, kind, prompt, input },
+  });
+
+  if (error instanceof FunctionsHttpError && error.context instanceof Response) {
+    const responseBody = await error.context.clone().json().catch(() => null) as { error?: string } | null;
+    throw new Error(responseBody?.error ?? error.message);
+  }
+  if (error) throw error;
+  if (!data) throw new Error('AI provider did not return a result.');
+  return data as AiGenerationResult;
+}
+
+export async function getAiCredits(userId: string): Promise<{ balance: number; lifetimeUsed: number }> {
+  if (!supabase) return { balance: 20, lifetimeUsed: 0 };
+
+  const { data, error } = await supabase
+    .from('user_credits')
+    .select('balance, lifetime_used')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return {
+    balance: data?.balance ?? 20,
+    lifetimeUsed: data?.lifetime_used ?? 0,
+  };
+}
+
+export async function listAiJobs(userId: string): Promise<AiJobRow[]> {
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from('ai_jobs')
+    .select('id, user_id, feature, kind, status, prompt, input, output, credits_used, error, created_at, completed_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) throw error;
+  return data;
+}
+
+export async function getAiBrandProfile(userId: string): Promise<AiBrandProfile | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('ai_brand_profiles')
+    .select('id, user_id, name, logo_url, colors, heading_font, body_font')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const colors = Array.isArray(data.colors)
+    ? data.colors.filter((color): color is string => typeof color === 'string')
+    : [];
+  return {
+    id: data.id,
+    userId: data.user_id,
+    name: data.name,
+    logoUrl: data.logo_url,
+    colors,
+    headingFont: data.heading_font,
+    bodyFont: data.body_font,
+  };
+}
+
+export async function saveAiBrandProfile(profile: AiBrandProfile): Promise<void> {
+  if (!supabase) throw new Error('Supabase is required to save a brand profile.');
+  const { error } = await supabase
+    .from('ai_brand_profiles')
+    .upsert({
+      user_id: profile.userId,
+      name: profile.name,
+      logo_url: profile.logoUrl,
+      colors: profile.colors,
+      heading_font: profile.headingFont,
+      body_font: profile.bodyFont,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+  if (error) throw error;
 }

@@ -53,8 +53,9 @@ Deno.serve(async request => {
   }
 
   const { plan } = await request.json();
-  const plans: Record<string, { amount: number; name: 'pro_monthly' | 'pro_yearly' }> = {
+  const plans: Record<string, { amount: number; name: 'pro_monthly' | 'premium_monthly' | 'pro_yearly' }> = {
     monthly: { amount: 19900, name: 'pro_monthly' },
+    premium_monthly: { amount: 49900, name: 'premium_monthly' },
     yearly: { amount: 149900, name: 'pro_yearly' },
   };
   const selected = plans[String(plan)];

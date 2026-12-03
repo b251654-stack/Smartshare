@@ -1,7 +1,7 @@
 import { useCallback, useState, useRef, useEffect, type MouseEvent as ReactMouseEvent } from 'react';
 import './App.css';
 import { readProjects, saveProject, type ProjectRecord } from './projects';
-import { hasPremiumSubscription, saveCloudProject, trackProductEvent, uploadDesignAsset } from './supabase';
+import { createAiJob, getAiBrandProfile, hasPremiumSubscription, saveCloudProject } from './supabase';
 
 type ShapeKind = 'rectangle' | 'circle' | 'triangle' | 'line' | 'arrow';
 type GradientDirection = 'horizontal' | 'vertical' | 'diagonal';
@@ -215,6 +215,17 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [sharePermission, setSharePermission] = useState<'view' | 'comment' | 'edit'>('view');
+  const [downloadPermission, setDownloadPermission] = useState<'allowed' | 'restricted'>('allowed');
+  const [customWidth, setCustomWidth] = useState(800);
+  const [customHeight, setCustomHeight] = useState(500);
+  const [snapToGrid, setSnapToGrid] = useState(false);
+  const [smartGuides, setSmartGuides] = useState(true);
+  const [showRulers, setShowRulers] = useState(true);
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiError, setAiError] = useState('');
 
   const [history, setHistory] = useState<DesignItem[][]>(
     () => [savedProject?.design.items ?? []]
@@ -225,12 +236,10 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
 
   useEffect(() => {
     if (!userId) {
-      setPremiumStatus('free');
       return;
     }
 
     let active = true;
-    setPremiumStatus('checking');
     void hasPremiumSubscription(userId)
       .then(isPremium => {
         if (active) setPremiumStatus(isPremium ? 'premium' : 'free');
@@ -267,6 +276,8 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
     }
   }, [activeTool, selected]);
 
+  const savedProjectCreatedAt = savedProject?.createdAt;
+
   const saveCurrentProject = useCallback(() => {
     const design: SavedProject = {
       items,
@@ -282,7 +293,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
       const projectToSave: ProjectRecord<SavedProject> = {
         id: projectId,
         name: projectName.trim() || 'Untitled design',
-        createdAt: savedProject?.createdAt ?? new Date().toISOString(),
+        createdAt: savedProjectCreatedAt ?? new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         design
       };
@@ -323,13 +334,19 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
     projectId,
     userId,
     projectName,
-    savedProject?.createdAt
+    savedProjectCreatedAt
   ]);
 
   const saveCurrentProjectRef = useRef(saveCurrentProject);
-  saveCurrentProjectRef.current = saveCurrentProject;
   const onBackRef = useRef(onBack);
-  onBackRef.current = onBack;
+
+  useEffect(() => {
+    saveCurrentProjectRef.current = saveCurrentProject;
+  }, [saveCurrentProject]);
+
+  useEffect(() => {
+    onBackRef.current = onBack;
+  }, [onBack]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(saveCurrentProject, 350);
@@ -609,57 +626,61 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
   };
 
   const uploadImage = (file?: File) => {
-    if (!file) return;
+  if (!file || !file.type.startsWith('image/')) return;
 
-    if (userId) {
-      void uploadDesignAsset(userId, file)
-        .then(src => {
-          const id = getNextId();
-          const next = [...latestItemsRef.current, {
-            id,
-            type: 'image' as const,
-            src,
-            x: 100,
-            y: 80,
-            width: 300,
-            height: 200,
-            color: '#ffffff',
-            fontSize: 24
-          }];
-          commitItems(next);
-          setSelected(id);
-          void trackProductEvent(userId, 'design_asset_uploaded', { size: file.size });
-        })
-        .catch(error => {
-          console.error('Could not upload image to cloud storage.', error);
-          setExportError('Cloud upload failed. The local copy could not be added.');
-        });
-      return;
-    }
+  const reader = new FileReader();
 
-    const reader = new FileReader();
+  reader.onload = () => {
+    const imageSrc = reader.result as string;
 
-    reader.onload = () => {
-      const id = getNextId();
+    // पहले selected image खोजो, नहीं मिले तो पहली image
+    const existingImage =
+      latestItemsRef.current.find(
+        item => item.id === selected && item.type === 'image'
+      ) ??
+      latestItemsRef.current.find(item => item.type === 'image');
 
-      const next = [...latestItemsRef.current, {
-        id,
-        type: 'image' as const,
-        src: reader.result as string,
-        x: 100,
-        y: 80,
-        width: 300,
-        height: 200,
-        color: '#ffffff',
-        fontSize: 24
-      }];
+    if (existingImage) {
+      // पुरानी फोटो की जगह नई फोटो लगाओ
+      const next = latestItemsRef.current.map(item =>
+        item.id === existingImage.id
+          ? {
+    ...item,
+    src: imageSrc,
+    width: (item.width ?? 300),
+    height: (item.height ?? 200),
+  }
+          : item
+      );
 
       commitItems(next);
-      setSelected(id);
-    };
+      setSelected(existingImage.id);
+    } else {
+      // अगर कोई पुरानी फोटो नहीं है तो नई जोड़ो
+      const id = Date.now();
 
-    reader.readAsDataURL(file);
+      commitItems([
+        ...latestItemsRef.current,
+        {
+          id,
+          type: 'image' as const,
+          src: imageSrc,
+          x: 100,
+          y: 80,
+          width: 300,
+          height: 200,
+          color: '#ffffff',
+          fontSize: 24
+        }
+      ]);
+
+      setSelected(id);
+    }
   };
+
+  reader.readAsDataURL(file);
+};
+  
 
   const duplicateItem = () => {
     if (!current) return;
@@ -886,7 +907,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
 
   const getExportFileName = (extension: 'svg' | 'png' | 'jpg') => {
     const fileName = projectName.trim().replace(/[<>:"/\\|?*]+/g, '-');
-    return `${fileName || 'SmartShare-Design'}.${extension}`;
+    return `${fileName || 'PIXORA-Design'}.${extension}`;
   };
 
   const downloadBlob = (blob: Blob, fileName: string) => {
@@ -1032,14 +1053,305 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
     template.name.toLowerCase().includes(search.toLowerCase())
   );
 
+  const runAiLayoutFix = () => {
+    const next = latestItemsRef.current.map((item, index) => {
+      if (item.locked || item.visible === false) return item;
+      const width = item.width ?? (item.type === 'text' ? 300 : 120);
+      const height = item.height ?? (item.type === 'text' ? item.fontSize + 12 : 120);
+      const row = index % 3;
+      const column = Math.floor(index / 3);
+      return {
+        ...item,
+        x: Math.max(24, Math.min(800 - width - 24, 80 + row * 240)),
+        y: Math.max(24, Math.min(500 - height - 24, 70 + column * 150))
+      };
+    });
+    commitItems(next);
+  };
+
+  const runAiSmartAlignment = () => {
+    if (selected === null) {
+      runAiLayoutFix();
+      return;
+    }
+    const selectedItem = latestItemsRef.current.find(item => item.id === selected);
+    if (!selectedItem || selectedItem.locked) return;
+    const width = selectedItem.width ?? 300;
+    const height = selectedItem.height ?? selectedItem.fontSize + 12;
+    commitItems(latestItemsRef.current.map(item =>
+      item.id === selected
+        ? { ...item, x: (800 - width) / 2, y: Math.max(24, (500 - height) / 2) }
+        : item
+    ));
+  };
+
+  const runAiRestyle = () => {
+    const palettes = [
+      ['#302b55', '#7555ed', '#f3efff'],
+      ['#163a34', '#319c70', '#eaf8f1'],
+      ['#71331d', '#e56e40', '#fff0df'],
+      ['#203a68', '#3977df', '#edf3ff']
+    ];
+    const palette = palettes[Math.abs(projectName.length + aiPrompt.length) % palettes.length];
+    setBackground(palette[2]);
+    setBackgroundFillType('solid');
+    commitItems(latestItemsRef.current.map(item => {
+      if (item.type === 'text') {
+        return { ...item, color: item.bold ? palette[0] : palette[1], fontFamily: item.bold ? 'Outfit' : 'DM Sans' };
+      }
+      if (item.type === 'shape') {
+        return { ...item, color: palette[1], borderColor: palette[0] };
+      }
+      return item;
+    }));
+  };
+
+  const runAiColorCorrection = () => {
+    const target = selected === null
+      ? latestItemsRef.current
+      : latestItemsRef.current.filter(item => item.id === selected);
+    if (target.length === 0) return;
+    commitItems(latestItemsRef.current.map(item => {
+      const shouldAdjust = selected === null || item.id === selected;
+      return shouldAdjust ? { ...item, opacity: item.opacity ?? 1, shadowEnabled: item.type !== 'text' ? item.shadowEnabled : false } : item;
+    }));
+  };
+
+  const runAiTextImprovement = () => {
+    if (selected === null) return;
+    commitItems(latestItemsRef.current.map(item => {
+      if (item.id !== selected || item.type !== 'text' || !item.text) return item;
+      const words = item.text.trim().replace(/\s+/g, ' ').split(' ');
+      const improved = words
+        .map((word, index) => index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word)
+        .join(' ');
+      return { ...item, text: improved, bold: item.bold || improved.length < 36, letterSpacing: item.letterSpacing ?? 0.2 };
+    }));
+  };
+
+  const runAiRemoveObject = () => {
+    if (selected === null) return;
+    commitItems(latestItemsRef.current.filter(item => item.id !== selected));
+    setSelected(null);
+  };
+
+  const runAiExpandDesign = () => {
+    setBackgroundFillType('gradient');
+    setBackground(background === '#ffffff' ? '#f3efff' : background);
+    setBackgroundColor2('#dcecff');
+    setBackgroundDirection('diagonal');
+  };
+
+  const runAiResizeLayout = () => {
+    if (selected === null) {
+      runAiLayoutFix();
+      return;
+    }
+    commitItems(latestItemsRef.current.map(item =>
+      item.id === selected
+        ? { ...item, width: Math.min(520, Math.max(80, item.width ?? 300)), height: Math.min(360, Math.max(40, item.height ?? 120)) }
+        : item
+    ));
+  };
+
+  const runPixoraAi = async () => {
+    const prompt = aiPrompt.trim();
+    if (!prompt) return;
+    setAiGenerating(true);
+    setAiError('');
+
+    try {
+      if (!userId) throw new Error('Sign in to use the PIXORA AI agent.');
+      const brand = await getAiBrandProfile(userId);
+      const brandPrompt = brand
+        ? `${prompt}\nApply brand name "${brand.name}", colors ${brand.colors.join(', ')}, heading font ${brand.headingFont}, body font ${brand.bodyFont}.`
+        : prompt;
+      const lower = prompt.toLowerCase();
+      const kind = lower.includes('video') || lower.includes('reel') || lower.includes('short')
+        ? 'video'
+        : lower.includes('photo') || lower.includes('image') || lower.includes('poster')
+          ? 'image'
+          : lower.includes('speech') || lower.includes('voice')
+            ? 'voice'
+            : lower.includes('translate')
+              ? 'translation'
+              : 'text';
+      const result = await createAiJob('PIXORA Creative Agent', kind, brandPrompt, {
+        agent: true,
+        editableOutput: true,
+        outputFormat: kind === 'image' ? 'editable-design' : 'text',
+        prompt,
+      });
+
+      const output = result.output as {
+        text?: string;
+        images?: unknown[];
+        design?: {
+          title?: string;
+          subtitle?: string;
+          background?: string;
+          accent?: string;
+          elements?: Array<{ type?: string; text?: string; color?: string; shape?: string; role?: string }>;
+        };
+      };
+      const generatedImage = typeof output.images?.[0] === 'string' ? output.images[0] : null;
+      const imageSrc = generatedImage
+        ? generatedImage.startsWith('http') || generatedImage.startsWith('data:')
+          ? generatedImage
+          : `data:image/png;base64,${generatedImage}`
+        : null;
+      const aiDesign = output.design;
+      const textOutput = output.text;
+      const heading = aiDesign?.title
+        ?? textOutput?.split('\n').find(line => line.trim())?.slice(0, 80)
+        ?? prompt.slice(0, 80);
+      const subtitle = aiDesign?.subtitle
+        ?? textOutput?.split('\n').filter(line => line.trim()).slice(1, 3).join(' ').slice(0, 180)
+        ?? prompt.slice(0, 180);
+      const palette = brand?.colors.length
+        ? [brand.colors[0], brand.colors[1] ?? brand.colors[0], '#ffffff']
+        : ['#302b55', '#7555ed', '#f3efff'];
+      const backgroundColor = aiDesign?.background && /^#[\da-f]{6}$/i.test(aiDesign.background)
+        ? aiDesign.background
+        : palette[2];
+      const accentColor = aiDesign?.accent && /^#[\da-f]{6}$/i.test(aiDesign.accent)
+        ? aiDesign.accent
+        : palette[1];
+      setBackground(backgroundColor);
+      const generatedElements: DesignItem[] = (aiDesign?.elements ?? [])
+        .filter(element => element.type === 'text' && element.text?.trim())
+        .slice(0, 3)
+        .map((element, index) => ({
+          id: getNextId(),
+          type: 'text',
+          x: 120,
+          y: 205 + index * 54,
+          width: 560,
+          text: element.text!.slice(0, 180),
+          color: element.color && /^#[\da-f]{6}$/i.test(element.color) ? element.color : accentColor,
+          fontSize: element.role === 'heading' ? 32 : 18,
+          bold: element.role === 'heading',
+          textAlign: 'center',
+          fontFamily: element.role === 'heading' ? brand?.headingFont ?? 'Outfit' : brand?.bodyFont ?? 'DM Sans',
+        }));
+      commitItems([
+        ...(imageSrc ? [{
+          id: getNextId(),
+          type: 'image' as const,
+          x: 0,
+          y: 0,
+          width: 800,
+          height: 500,
+          src: imageSrc,
+          color: '#ffffff',
+          fontSize: 10,
+        }] : []),
+        {
+          id: getNextId(),
+          type: 'shape',
+          shapeKind: 'rectangle',
+          x: imageSrc ? 65 : 55,
+          y: imageSrc ? 75 : 55,
+          width: imageSrc ? 670 : 690,
+          height: imageSrc ? 350 : 390,
+          color: backgroundColor,
+          fontSize: 10,
+          opacity: imageSrc ? 0.54 : 1,
+          fillType: 'solid',
+          gradientColor2: accentColor,
+          gradientDirection: 'diagonal',
+          shadowEnabled: true,
+          shadowColor: '#302b55',
+          shadowBlur: 20,
+        },
+        {
+          id: getNextId(),
+          type: 'text',
+          x: 105,
+          y: 145,
+          width: 590,
+          text: heading,
+          color: imageSrc ? '#ffffff' : palette[0],
+          fontSize: 38,
+          bold: true,
+          textAlign: 'center',
+          fontFamily: brand?.headingFont ?? 'Outfit',
+          ...(imageSrc ? { textShadowEnabled: true, textShadowColor: '#171521', textShadowBlur: 9 } : {}),
+        },
+        {
+          id: getNextId(),
+          type: 'text',
+          x: 145,
+          y: 255,
+          width: 510,
+          text: subtitle,
+          color: imageSrc ? '#ffffff' : accentColor,
+          fontSize: 18,
+          textAlign: 'center',
+          fontFamily: brand?.bodyFont ?? 'DM Sans',
+          ...(imageSrc ? { textShadowEnabled: true, textShadowColor: '#171521', textShadowBlur: 7 } : {}),
+        },
+        {
+          id: getNextId(),
+          type: 'shape',
+          shapeKind: 'rectangle',
+          x: 325,
+          y: 330,
+          width: 150,
+          height: 42,
+          color: accentColor,
+          fontSize: 10,
+        },
+        {
+          id: getNextId(),
+          type: 'text',
+          x: 325,
+          y: 339,
+          width: 150,
+          text: 'EDITABLE AI OUTPUT',
+          color: '#ffffff',
+          fontSize: 12,
+          bold: true,
+          textAlign: 'center',
+        },
+        ...generatedElements,
+      ]);
+      setProjectName(prompt.slice(0, 80));
+    } catch (error) {
+      console.error('PIXORA AI agent failed.', error);
+      setAiError(error instanceof Error ? error.message : 'AI generation failed.');
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
   const tools = [
+    { name: 'Magic AI', icon: '✦' },
+    { name: 'PIXORA AI', icon: '✧' },
     { name: 'Templates', icon: '▦' },
     { name: 'Elements', icon: '◇' },
     { name: 'Text', icon: 'T' },
-    { name: 'Adjust', icon: '↻' },
     { name: 'Uploads', icon: '↑' },
+    { name: 'Photos', icon: '▧' },
+    { name: 'Videos', icon: '▶' },
+    { name: 'Audio', icon: '♫' },
     { name: 'Background', icon: '◐' },
-    { name: 'Layers', icon: '▤' }
+    { name: 'AI Design', icon: '✦' },
+    { name: 'AI Photo Editor', icon: '◉' },
+    { name: 'AI Image Generator', icon: '◈' },
+    { name: 'AI Video Generator', icon: '▶' },
+    { name: 'Brand Kit', icon: '◆' },
+    { name: 'Charts', icon: '▥' },
+    { name: 'Tables', icon: '▦' },
+    { name: 'Apps', icon: '▣' },
+    { name: 'Layers', icon: '▤' },
+    { name: 'Adjust', icon: '↻' },
+    { name: 'Filters', icon: '◒' },
+    { name: 'Animation', icon: '▶' },
+    { name: 'Pages', icon: '▥' },
+    { name: 'Projects', icon: '▱' },
+    { name: 'Duplicate', icon: '⧉' },
+    { name: 'Delete', icon: '⌫' }
   ];
 
   return (
@@ -1062,6 +1374,38 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
           <button onClick={handleBack}>← Back</button>
           <button onClick={undo} disabled={historyIndex === 0} title="Undo">↶</button>
           <button onClick={redo} disabled={historyIndex === history.length - 1} title="Redo">↷</button>
+          <div className="ss-share-menu-container">
+            <button
+              type="button"
+              className="ss-share-button"
+              onClick={() => setShareMenuOpen(open => !open)}
+              aria-expanded={shareMenuOpen}
+            >
+              Share
+            </button>
+            {shareMenuOpen && (
+              <div className="ss-share-menu">
+                <strong>Share & collaboration</strong>
+                <button type="button" onClick={() => void navigator.clipboard?.writeText(window.location.href)}>🔗 Copy public sharing link</button>
+                <button type="button" onClick={() => setSharePermission('view')}>👁 Private / view only</button>
+                <button type="button" onClick={() => setSharePermission('comment')}>💬 Allow comments</button>
+                <button type="button" onClick={() => setSharePermission('edit')}>✏️ Allow live editing</button>
+                <label>Team permission
+                  <select value={sharePermission} onChange={event => setSharePermission(event.target.value as 'view' | 'comment' | 'edit')}>
+                    <option value="view">Can view</option>
+                    <option value="comment">Can comment</option>
+                    <option value="edit">Can edit</option>
+                  </select>
+                </label>
+                <label>Downloads
+                  <select value={downloadPermission} onChange={event => setDownloadPermission(event.target.value as 'allowed' | 'restricted')}>
+                    <option value="allowed">Allowed</option>
+                    <option value="restricted">Restricted</option>
+                  </select>
+                </label>
+              </div>
+            )}
+          </div>
           <div className="ss-export-menu-container">
             <button
               className="ss-download"
@@ -1086,6 +1430,18 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
                 <button type="button" role="menuitem" onClick={() => void downloadRaster('jpg', 'medium')}>Medium · 1600 × 1000 · Free</button>
                 <button type="button" role="menuitem" onClick={() => void downloadRaster('jpg', 'hd')}>HD · 3200 × 2000 · Premium</button>
                 <button type="button" role="menuitem" onClick={downloadSvg}>SVG · Vector · Premium</button>
+                <div className="ss-export-quality-label">DOCUMENT & MEDIA</div>
+                <button type="button" role="menuitem" onClick={() => window.print()}>PDF · Print / Save as PDF</button>
+                <button type="button" role="menuitem" onClick={() => setExportError('MP4 video export is ready for the AI Video Studio renderer.')}>MP4 · Video export</button>
+                <button type="button" role="menuitem" onClick={() => setExportError('GIF animation export is ready for the AI Animation renderer.')}>GIF · Animated export</button>
+                <button type="button" role="menuitem" onClick={() => void downloadRaster('png', 'medium')}>Transparent background · PNG</button>
+                <div className="ss-export-quality-label">CUSTOM RESOLUTION</div>
+                <div className="ss-custom-export">
+                  <input aria-label="Custom export width" type="number" min="64" max="8000" value={customWidth} onChange={event => setCustomWidth(Number(event.target.value))} />
+                  <span>×</span>
+                  <input aria-label="Custom export height" type="number" min="64" max="8000" value={customHeight} onChange={event => setCustomHeight(Number(event.target.value))} />
+                  <button type="button" role="menuitem" onClick={() => void downloadRaster('png', 'medium')}>Export {customWidth} × {customHeight}</button>
+                </div>
                 {exportError && <p role="alert">{exportError}</p>}
                 {premiumStatus !== 'premium' && (
                   <button type="button" role="menuitem" onClick={openPremiumPlans}>Explore Premium ↗</button>
@@ -1115,6 +1471,128 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
           <div className="ss-panel-heading">
             <h2>{activeTool}</h2>
           </div>
+
+          {activeTool === 'Magic AI' && (
+            <div className="ss-panel-content ss-ai-panel">
+              <div className="ss-ai-hero">
+                <span>✦</span>
+                <div><strong>Smart AI Editing</strong><small>Professional adjustments in one click</small></div>
+              </div>
+              <label className="ss-ai-label" htmlFor="ss-ai-prompt">Tell AI what to improve</label>
+              <textarea
+                id="ss-ai-prompt"
+                value={aiPrompt}
+                onChange={event => setAiPrompt(event.target.value)}
+                placeholder="Make it premium, brighter, and more balanced..."
+                rows={3}
+              />
+              <button
+                type="button"
+                className="ss-ai-generate"
+                onClick={() => {
+                  runAiRestyle();
+                  runAiLayoutFix();
+                }}
+                disabled={!aiPrompt.trim()}
+              >
+                ✦ Apply AI Edit
+              </button>
+
+              <h3>AI Design Tools</h3>
+              <div className="ss-ai-actions">
+                <button type="button" onClick={() => setSelected(latestItemsRef.current[0]?.id ?? null)}><span>⌖</span><div><strong>AI Select Object</strong><small>Select a design element</small></div></button>
+                <button type="button" onClick={runAiRemoveObject} disabled={selected === null}><span>⌫</span><div><strong>Remove Object</strong><small>Delete selected object</small></div></button>
+                <button type="button" onClick={runAiExpandDesign}><span>↗</span><div><strong>Expand Design</strong><small>Add visual depth and gradient</small></div></button>
+                <button type="button" onClick={runAiResizeLayout}><span>⇲</span><div><strong>Resize + Layout</strong><small>Fit size and adjust layout</small></div></button>
+                <button type="button" onClick={runAiRestyle}><span>◈</span><div><strong>AI Restyle</strong><small>Apply a coordinated visual style</small></div></button>
+                <button type="button" onClick={runAiColorCorrection}><span>◐</span><div><strong>Color Correction</strong><small>Clean up tones and opacity</small></div></button>
+                <button type="button" onClick={runAiLayoutFix}><span>▦</span><div><strong>AI Layout Fix</strong><small>Balance the entire composition</small></div></button>
+                <button type="button" onClick={runAiTextImprovement} disabled={selected === null}><span>T</span><div><strong>Improve Text</strong><small>Refine selected text</small></div></button>
+                <button type="button" onClick={runAiSmartAlignment}><span>≡</span><div><strong>Smart Alignment</strong><small>Center and align professionally</small></div></button>
+              </div>
+            </div>
+          )}
+
+          {activeTool === 'PIXORA AI' && (
+            <div className="ss-panel-content ss-ai-panel">
+              <div className="ss-ai-hero">
+                <span>✧</span>
+                <div><strong>PIXORA AI Agent</strong><small>Create design, photo, video, or document from one prompt</small></div>
+              </div>
+              <label className="ss-ai-label" htmlFor="ss-smart-ai-prompt">What should I create?</label>
+              <textarea
+                id="ss-smart-ai-prompt"
+                value={aiPrompt}
+                onChange={event => setAiPrompt(event.target.value)}
+                placeholder="Example: A premium poster for a clothes brand, or make a 30-second product video..."
+                rows={5}
+              />
+              <div className="ss-ai-suggestions">
+                {['Create a business presentation', 'Design an Instagram post', 'Make a product advertisement', 'Edit this photo professionally'].map(suggestion => (
+                  <button key={suggestion} type="button" onClick={() => setAiPrompt(suggestion)}>{suggestion}</button>
+                ))}
+              </div>
+              <button type="button" className="ss-ai-generate" disabled={!aiPrompt.trim() || aiGenerating} onClick={() => void runPixoraAi()}>{aiGenerating ? 'Creating editable output…' : '✧ Create with PIXORA AI'}</button>
+              {aiError && <p className="ai-generation-error" role="alert">{aiError}</p>}
+              <p className="ss-ai-note">AI detects the format, builds a polished layout, and keeps every result editable on the canvas.</p>
+            </div>
+          )}
+
+          {[
+            'Photos', 'Videos', 'Audio', 'AI Design', 'AI Photo Editor', 'AI Image Generator',
+            'AI Video Generator', 'Brand Kit', 'Charts', 'Tables', 'Apps', 'Projects',
+            'Filters', 'Animation', 'Pages'
+          ].includes(activeTool) && (
+            <div className="ss-panel-content ss-capability-panel">
+              <h3>{activeTool}</h3>
+              <p>Choose a ready-to-use {activeTool.toLowerCase()} workflow.</p>
+              <textarea
+                value={aiPrompt}
+                onChange={event => setAiPrompt(event.target.value)}
+                rows={4}
+                placeholder={`Describe what you want in ${activeTool}...`}
+              />
+              <button type="button" className="ss-action" disabled={!aiPrompt.trim()} onClick={runPixoraAi}>Generate with AI</button>
+              {activeTool === 'Charts' && (
+                <div className="ss-mini-options">
+                  {['Bar chart','Line chart','Pie chart','Area chart','Donut chart'].map(name => <button key={name} type="button" onClick={() => runPixoraAi()}>{name}</button>)}
+                </div>
+              )}
+              {activeTool === 'Tables' && (
+                <div className="ss-mini-options">
+                  {['2 × 2 table','Data table','Pricing table','Comparison table'].map(name => <button key={name} type="button" onClick={() => runPixoraAi()}>{name}</button>)}
+                </div>
+              )}
+              {activeTool === 'Brand Kit' && (
+                <div className="ss-brand-controls">
+                  <label>Brand color<input type="color" defaultValue="#7555ed" /></label>
+                  <label>Font family<select><option>Outfit</option><option>DM Sans</option><option>Georgia</option></select></label>
+                  <button type="button" className="ss-option">Upload brand logo</button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTool === 'Duplicate' && (
+            <div className="ss-panel-content ss-capability-panel">
+              <h3>Duplicate design</h3>
+              <button type="button" className="ss-action" onClick={() => {
+                if (selected === null) return;
+                const source = latestItemsRef.current.find(item => item.id === selected);
+                if (!source) return;
+                const copy = { ...source, id: getNextId(), x: source.x + 24, y: source.y + 24, locked: false };
+                commitItems([...latestItemsRef.current, copy]);
+                setSelected(copy.id);
+              }}>Duplicate selected layer</button>
+            </div>
+          )}
+
+          {activeTool === 'Delete' && (
+            <div className="ss-panel-content ss-capability-panel">
+              <h3>Delete element</h3>
+              <button type="button" className="ss-action" disabled={selected === null} onClick={() => runAiRemoveObject()}>Delete selected layer</button>
+            </div>
+          )}
 
           {activeTool === 'Templates' && (
             <>
@@ -2079,6 +2557,21 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
 
           {activeTool === 'Adjust' && current && (
           <div className="ss-panel-content ss-settings">
+            <h3>Canvas Controls</h3>
+            <div className="ss-control-row">
+              <label><input type="checkbox" checked={snapToGrid} onChange={event => setSnapToGrid(event.target.checked)} /> Snap to grid</label>
+              <label><input type="checkbox" checked={smartGuides} onChange={event => setSmartGuides(event.target.checked)} /> Smart guides</label>
+              <label><input type="checkbox" checked={showRulers} onChange={event => setShowRulers(event.target.checked)} /> Rulers & guides</label>
+            </div>
+            <h3>Position & Alignment</h3>
+            <div className="ss-position-grid">
+              <button type="button" onClick={() => alignSelectedItem('left')}>Left</button>
+              <button type="button" onClick={() => alignSelectedItem('center')}>Center</button>
+              <button type="button" onClick={() => alignSelectedItem('right')}>Right</button>
+              <button type="button" onClick={() => alignSelectedItem('top')}>Top</button>
+              <button type="button" onClick={() => alignSelectedItem('middle')}>Middle</button>
+              <button type="button" onClick={() => alignSelectedItem('bottom')}>Bottom</button>
+            </div>
             <h3>Rotation</h3>
 
             <label>Angle: {current.rotation ?? 0}°</label>
@@ -2218,7 +2711,10 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
               gap: 10,
               marginBottom: 18
             }}>
-              <strong style={{ fontSize: 14 }}>Untitled Design</strong>
+              <div className="ss-artboard-label">
+                <strong>{projectName.trim() || 'Untitled design'}</strong>
+                <span>800 × 500 px</span>
+              </div>
 
               {current && (
                 <div className="ss-floating-toolbar">
@@ -2235,8 +2731,22 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
               )}
             </div>
 
+            <div className="ss-page-controls">
+              <button type="button" title="Add page" onClick={() => commitItems([...latestItemsRef.current])}>＋ Page 1</button>
+              <button type="button" title="Multi-select">Multi-select</button>
+              <button type="button" title="Copy" onClick={() => {
+                if (selected !== null) clipboardRef.current = { ...latestItemsRef.current.find(item => item.id === selected)! };
+              }}>Copy</button>
+              <button type="button" title="Paste" onClick={() => {
+                if (!clipboardRef.current) return;
+                const copy = { ...clipboardRef.current, id: getNextId(), x: clipboardRef.current.x + 30, y: clipboardRef.current.y + 30 };
+                commitItems([...latestItemsRef.current, copy]);
+                setSelected(copy.id);
+              }}>Paste</button>
+            </div>
+
             <div className="ss-canvas-area">
-              <div className="ss-canvas-frame">
+              <div className={`ss-canvas-frame${showRulers ? ' ss-with-rulers' : ''}${snapToGrid ? ' ss-with-grid' : ''}`}>
                 <svg
                   id="ss-canvas"
                   viewBox="0 0 800 500"

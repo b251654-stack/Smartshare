@@ -1,4 +1,4 @@
-name: Deploy SmartShare to GitHub Pages
+name: Deploy PIXORA to GitHub Pages
 
 on:
   push:
