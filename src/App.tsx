@@ -5,7 +5,7 @@ import Editor from './Editor';
 import { createProjectId, deleteProject, readProjects, saveProject, type ProjectRecord } from './projects';
 import AuthDialog from './AuthDialog';
 import InstallPrompt from './InstallPrompt';
-import { pixoraIconUrl } from './appAssets';
+import { pixoraBackgroundStyle, pixoraIconUrl } from './appAssets';
 import { createAiJob, createPhonePeCheckout, createPublicProjectLink, getAiBrandProfile, getAiCredits, getPublicProject, listCloudProjects, removeCloudProject, saveAiBrandProfile, saveCloudProject, supabase, trackProductEvent, type AuthUser } from './supabase';
 
 const categories = [
@@ -1148,7 +1148,7 @@ function App() {
 
   if (!authChecked) {
     return (
-      <main className="auth-loading-screen" aria-live="polite">
+      <main className="auth-loading-screen" aria-live="polite" style={pixoraBackgroundStyle}>
         <div className="brand"><div className="brand-icon"><img src={pixoraIconUrl} alt="" /></div><span>PIX<span>ORA</span></span></div>
         <p>Checking your workspace…</p>
       </main>
@@ -1158,7 +1158,7 @@ function App() {
   if (supabase && !user) {
     return (
       <>
-        <main className="auth-loading-screen" aria-hidden="true">
+        <main className="auth-loading-screen" aria-hidden="true" style={pixoraBackgroundStyle}>
           <div className="brand"><div className="brand-icon"><img src={pixoraIconUrl} alt="" /></div><span>PIX<span>ORA</span></span></div>
         </main>
         <AuthDialog onClose={() => undefined} />
@@ -1194,7 +1194,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={pixoraBackgroundStyle}>
       {!authDialogOpen && <InstallPrompt />}
       <aside className={`sidebar ${sidebarExpanded ? 'sidebar-expanded' : ''}`}>
         <div className="sidebar-scroll-area">

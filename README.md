@@ -9,6 +9,7 @@ PIXORA is a browser-based design editor MVP built with React, TypeScript, and Vi
 - Undo/redo, copy/paste, rotation, flip, opacity, and shadow controls
 - Multiple named projects with open, duplicate, delete, and autosave
 - SVG, 2x PNG, and 2x JPG downloads named after the project
+- PIXORA-branded, full-screen background across sign-in, dashboard, and editor layouts
 - Supabase email/phone sign-in, phone-and-email OTP signup, password recovery, and private per-user project sync when configured
 - Local browser saves remain available when Supabase is not configured
 

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
-import { pixoraIconUrl } from './appAssets';
+import { pixoraBackgroundStyle, pixoraIconUrl } from './appAssets';
 
 type AuthDialogProps = {
   onClose: () => void;
@@ -193,7 +193,7 @@ export default function AuthDialog({ onClose }: AuthDialogProps) {
                 : 'Choose email or phone to receive a recovery OTP.';
 
   return (
-    <div className="auth-backdrop" onMouseDown={event => {
+    <div className="auth-backdrop" style={pixoraBackgroundStyle} onMouseDown={event => {
       if (event.target === event.currentTarget) onClose();
     }}>
       <section

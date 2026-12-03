@@ -2,7 +2,7 @@ import { useCallback, useState, useRef, useEffect, type MouseEvent as ReactMouse
 import './App.css';
 import { readProjects, saveProject, type ProjectRecord } from './projects';
 import { createAiJob, getAiBrandProfile, hasPremiumSubscription, saveCloudProject } from './supabase';
-import { pixoraIconUrl } from './appAssets';
+import { pixoraBackgroundStyle, pixoraIconUrl } from './appAssets';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -1381,7 +1381,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
   ];
 
   return (
-    <div className="ss-editor">
+    <div className="ss-editor" style={pixoraBackgroundStyle}>
       <header className="ss-topbar">
         <div className="ss-brand"><img src={pixoraIconUrl} alt="" /><span>PIXORA</span></div>
         <input

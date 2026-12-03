@@ -1,7 +1,11 @@
-const CACHE_NAME = 'pixora-v5';
+const CACHE_NAME = 'pixora-v6';
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['/Smartshare/', '/Smartshare/index.html'])));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll([
+    '/Smartshare/',
+    '/Smartshare/index.html',
+    '/Smartshare/pixora-background.jpeg',
+  ])));
   self.skipWaiting();
 });
 
