@@ -2,13 +2,13 @@
   "name": "PIXORA Creative Workspace",
   "short_name": "PIXORA",
   "description": "Create, edit, and share designs with PIXORA.",
-  "start_url": "/Smartshare/",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f8fc",
   "theme_color": "#7555ed",
   "icons": [
     {
-      "src": "/Smartshare/pixora-icon.png",
+      "src": "/pixora-icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

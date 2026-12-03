@@ -12,7 +12,7 @@ createRoot(document.getElementById('root')!).render(
 
 if ('serviceWorker' in navigator && import.meta.env.PROD && !Capacitor.isNativePlatform()) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/Smartshare/sw.js').then(registration => {
+    void navigator.serviceWorker.register('/sw.js').then(registration => {
       void registration.update();
     });
   });

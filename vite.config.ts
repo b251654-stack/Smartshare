@@ -3,5 +3,5 @@ import { defineConfig } from 'vite'
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  base: mode === 'android' ? './' : '/Smartshare/',
+  base: mode === 'android' ? './' : '/',
 }))

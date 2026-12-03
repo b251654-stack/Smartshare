@@ -281,8 +281,8 @@ export async function createPublicProjectLink(
 
   if (error) throw error;
   const siteUrl = Capacitor.isNativePlatform()
-    ? 'https://b251654-stack.github.io/Smartshare'
-    : `${window.location.origin}${window.location.pathname.includes('/Smartshare/') ? '/Smartshare' : ''}`;
+    ? 'https://www.getpixora.com'
+    : window.location.origin;
   return `${siteUrl}/share/${data.token}`;
 }
 

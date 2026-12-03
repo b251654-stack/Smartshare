@@ -1,10 +1,10 @@
-const CACHE_NAME = 'pixora-v6';
+const CACHE_NAME = 'pixora-v7';
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll([
-    '/Smartshare/',
-    '/Smartshare/index.html',
-    '/Smartshare/pixora-background.jpeg',
+    '/',
+    '/index.html',
+    '/pixora-background.jpeg',
   ])));
   self.skipWaiting();
 });
@@ -30,7 +30,7 @@ self.addEventListener('fetch', event => {
           }
           return response;
         })
-        .catch(() => caches.match(event.request).then(cached => cached || caches.match('/Smartshare/')))
+        .catch(() => caches.match(event.request).then(cached => cached || caches.match('/')))
     );
     return;
   }

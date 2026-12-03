@@ -108,4 +108,4 @@ npm run build
 
 ## Google Search indexing
 
-The public PIXORA site is hosted at <https://b251654-stack.github.io/Smartshare/>. After deploying, add that URL as a URL-prefix property in Google Search Console, verify ownership using the HTML file Google provides, and submit `https://b251654-stack.github.io/Smartshare/sitemap.xml`. Google controls when and whether pages appear in search results.
+The public PIXORA site will be hosted at <https://www.getpixora.com/>. After DNS and GitHub Pages are configured, add that URL as a URL-prefix property in Google Search Console, verify ownership using the HTML file Google provides, and submit `https://www.getpixora.com/sitemap.xml`. Google controls when and whether pages appear in search results.

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://b251654-stack.github.io/Smartshare/sitemap.xml
+Sitemap: https://www.getpixora.com/sitemap.xml
