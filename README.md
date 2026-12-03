@@ -12,6 +12,12 @@ PIXORA is a browser-based design editor MVP built with React, TypeScript, and Vi
 - Supabase email/phone sign-in, phone-and-email OTP signup, password recovery, and private per-user project sync when configured
 - Local browser saves remain available when Supabase is not configured
 
+## Install PIXORA
+
+The responsive website runs in modern browsers on desktop and mobile devices. The website offers the browser's PWA install flow where available; it does not download an APK. The suggestion is hidden when PIXORA is opened as an installed app.
+
+This repository does not yet include an Android Play Store package. Publishing one requires a separate Android app build and a Google Play developer account.
+
 ## Connect Supabase
 
 1. Create a Supabase project and enable email and phone authentication. Configure an SMS provider and require phone confirmations.

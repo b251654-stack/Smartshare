@@ -1513,6 +1513,74 @@ button { cursor: pointer; }
 .auth-message { color: #28714d; }
 .auth-error { color: #b42318; }
 
+.pixora-install-banner {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 12001;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100% - 24px, 620px);
+  padding: 10px 12px;
+  border: 1px solid #e8e2fa;
+  border-radius: 0 0 14px 14px;
+  background: #fff;
+  box-shadow: 0 8px 28px #24243820;
+  transform: translateX(-50%);
+  font-family: 'DM Sans', Arial, sans-serif;
+}
+
+.pixora-install-banner > img {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.pixora-install-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  color: #302b45;
+  font-size: 12px;
+}
+
+.pixora-install-copy span { color: #777286; font-size: 11px; }
+.pixora-install-copy p { margin: 6px 0 0; color: #5f5a70; font-size: 11px; line-height: 1.45; }
+
+.pixora-install-action {
+  flex: 0 0 auto;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #7555ed;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pixora-install-close {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: #777286;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .pixora-install-banner { gap: 8px; padding: 9px 8px; }
+  .pixora-install-banner > img { width: 32px; height: 32px; }
+  .pixora-install-action { padding: 8px 9px; font-size: 11px; }
+}
+
 /* EDITOR LAYOUT */
 .ss-editor {
   position: fixed; inset: 0; z-index: 9999;
