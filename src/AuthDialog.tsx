@@ -202,7 +202,7 @@ export default function AuthDialog({ onClose }: AuthDialogProps) {
         aria-labelledby="auth-title"
       >
         <button className="auth-close" type="button" onClick={onClose} aria-label="Close sign in">×</button>
-        <div className="auth-mark">S</div>
+        <div className="auth-mark">P</div>
         <h2 id="auth-title">{heading}</h2>
         <p>{description}</p>
 

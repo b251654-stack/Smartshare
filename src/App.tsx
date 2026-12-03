@@ -1147,7 +1147,7 @@ function App() {
   if (!authChecked) {
     return (
       <main className="auth-loading-screen" aria-live="polite">
-        <div className="brand"><div className="brand-icon">S</div><span>smart<span>share</span></span></div>
+        <div className="brand"><div className="brand-icon">P</div><span>PIX<span>ORA</span></span></div>
         <p>Checking your workspace…</p>
       </main>
     );
@@ -1157,7 +1157,7 @@ function App() {
     return (
       <>
         <main className="auth-loading-screen" aria-hidden="true">
-          <div className="brand"><div className="brand-icon">S</div><span>smart<span>share</span></span></div>
+          <div className="brand"><div className="brand-icon">P</div><span>PIX<span>ORA</span></span></div>
         </main>
         <AuthDialog onClose={() => undefined} />
       </>
@@ -1182,7 +1182,7 @@ function App() {
     return (
       <main className="public-share-page">
         <section className="public-share-card">
-          <div className="brand"><div className="brand-icon">S</div><span>smart<span>share</span></span></div>
+          <div className="brand"><div className="brand-icon">P</div><span>PIX<span>ORA</span></span></div>
           <div className="eyebrow">SHARED DESIGN</div>
           <h1>{sharedProject.name}</h1>
           <p>This PIXORA design was shared with you.</p>
@@ -1205,8 +1205,8 @@ function App() {
             {sidebarExpanded ? '×' : '☰'}
           </button>
           <div className="brand">
-            <div className="brand-icon">S</div>
-            <span>smart<span>share</span></span>
+            <div className="brand-icon">P</div>
+            <span>PIX<span>ORA</span></span>
           </div>
 
           <button className="create-button" onClick={() => createProject()}>
