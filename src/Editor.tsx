@@ -1357,7 +1357,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
   return (
     <div className="ss-editor">
       <header className="ss-topbar">
-        <div className="ss-brand">PIX<span>ORA</span></div>
+        <div className="ss-brand"><img src="/Smartshare/pixora-icon.png" alt="" /><span>PIXORA</span></div>
         <input
           className="ss-project-name"
           aria-label="Project name"

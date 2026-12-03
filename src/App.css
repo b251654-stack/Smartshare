@@ -81,12 +81,19 @@ button { cursor: pointer; }
   height: 39px;
   width: 39px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #9879ff, #5436d9);
-  color: white;
+  background: #080b2d;
   display: grid;
   place-items: center;
-  font-size: 23px;
+  overflow: hidden;
   box-shadow: 0 5px 13px #7555ed40;
+}
+
+.brand-icon img,
+.auth-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .create-button {
@@ -1486,9 +1493,8 @@ button { cursor: pointer; }
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #9879ff, #5436d9);
-  color: #fff;
-  font: 800 24px 'Outfit', sans-serif;
+  overflow: hidden;
+  background: #080b2d;
 }
 
 .auth-dialog h2 { margin: 18px 0 6px; font: 700 25px 'Outfit', sans-serif; }
@@ -1546,8 +1552,9 @@ button { cursor: pointer; }
   box-shadow: 0 1px 8px #24243808;
 }
 
-.ss-brand { font-size: 22px; font-weight: 800; color: #6d45d8; }
+.ss-brand { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800; color: #6d45d8; }
 .ss-brand span { color: #222; }
+.ss-brand img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; }
 .ss-top-title { font-weight: 600; color: #555; }
 .ss-project-name {
   flex: 1 1 260px;
