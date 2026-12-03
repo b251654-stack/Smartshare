@@ -4,6 +4,7 @@ import { pixoraBackgroundStyle, pixoraIconUrl } from './appAssets';
 
 type AuthDialogProps = {
   onClose: () => void;
+  startAtWelcome?: boolean;
 };
 
 type AuthMode = 'sign-in' | 'sign-up' | 'forgot';
@@ -25,8 +26,9 @@ function normalizePhone(value: string): string {
   return phone;
 }
 
-export default function AuthDialog({ onClose }: AuthDialogProps) {
+export default function AuthDialog({ onClose, startAtWelcome = false }: AuthDialogProps) {
   const client = supabase;
+  const [welcomeVisible, setWelcomeVisible] = useState(startAtWelcome);
   const [mode, setMode] = useState<AuthMode>('sign-in');
   const [step, setStep] = useState<AuthStep>('form');
   const [email, setEmail] = useState('');
@@ -40,6 +42,34 @@ export default function AuthDialog({ onClose }: AuthDialogProps) {
   const [errorMessage, setErrorMessage] = useState('');
 
   if (!client) return null;
+
+  const openForm = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setStep('form');
+    setMessage('');
+    setErrorMessage('');
+    setOtp('');
+    setWelcomeVisible(false);
+  };
+
+  if (welcomeVisible) {
+    return (
+      <div
+        className="auth-backdrop auth-backdrop-welcome"
+        style={pixoraBackgroundStyle}
+        onMouseDown={event => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
+        <section className="auth-welcome" aria-label="Welcome to PIXORA">
+          <div className="auth-entry-actions">
+            <button className="auth-entry-button" type="button" onClick={() => openForm('sign-in')}>Login</button>
+            <button className="auth-entry-button auth-entry-primary" type="button" onClick={() => openForm('sign-up')}>Sign up</button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -193,21 +223,39 @@ export default function AuthDialog({ onClose }: AuthDialogProps) {
                 : 'Choose email or phone to receive a recovery OTP.';
 
   return (
-    <div className="auth-backdrop" style={pixoraBackgroundStyle} onMouseDown={event => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
+    <div
+      className="auth-backdrop"
+      style={pixoraBackgroundStyle}
+      onMouseDown={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
       <section
         className="auth-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-title"
       >
-        <button className="auth-close" type="button" onClick={onClose} aria-label="Close sign in">×</button>
-        <div className="auth-mark"><img src={pixoraIconUrl} alt="" /></div>
-        <h2 id="auth-title">{heading}</h2>
-        <p>{description}</p>
+          <button
+            className="auth-close"
+            type="button"
+            onClick={() => {
+              if (startAtWelcome) {
+                changeMode('sign-in');
+                setWelcomeVisible(true);
+              } else {
+                onClose();
+              }
+            }}
+            aria-label={startAtWelcome ? 'Back to welcome' : 'Close sign in'}
+          >
+            {startAtWelcome ? '←' : '×'}
+          </button>
+          <div className="auth-mark"><img src={pixoraIconUrl} alt="" /></div>
+          <h2 id="auth-title">{heading}</h2>
+          <p>{description}</p>
 
-        <form onSubmit={submit}>
+          <form onSubmit={submit}>
           {step === 'form' && mode === 'sign-in' && (
             <>
               <label htmlFor="auth-identifier">Email or phone number</label>
@@ -365,22 +413,22 @@ export default function AuthDialog({ onClose }: AuthDialogProps) {
                     ? 'Send email OTP'
                   : 'Verify OTP'}
           </button>
-        </form>
+          </form>
 
-        {step === 'form' && mode !== 'sign-up' && (
-          <button
-            className="auth-mode-toggle"
-            type="button"
-            onClick={() => changeMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
-          >
-            {mode === 'sign-in' ? 'New to PIXORA? Create an account' : 'Back to sign in'}
-          </button>
-        )}
-        {step === 'form' && mode === 'sign-up' && (
-          <button className="auth-mode-toggle" type="button" onClick={() => changeMode('sign-in')}>
-            Already have an account? Sign in
-          </button>
-        )}
+          {step === 'form' && mode !== 'sign-up' && (
+            <button
+              className="auth-mode-toggle"
+              type="button"
+              onClick={() => changeMode(mode === 'sign-in' ? 'sign-up' : 'sign-in')}
+            >
+              {mode === 'sign-in' ? 'New to PIXORA? Create an account' : 'Back to sign in'}
+            </button>
+          )}
+          {step === 'form' && mode === 'sign-up' && (
+            <button className="auth-mode-toggle" type="button" onClick={() => changeMode('sign-in')}>
+              Already have an account? Sign in
+            </button>
+          )}
       </section>
     </div>
   );

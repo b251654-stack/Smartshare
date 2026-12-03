@@ -1494,11 +1494,58 @@ button { cursor: pointer; }
   background-size: cover;
 }
 
+.auth-backdrop-welcome {
+  display: block;
+  padding: 0;
+}
+
+.auth-welcome {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 24px;
+  padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px));
+  background: linear-gradient(180deg, transparent 48%, rgba(8, 7, 37, .58) 100%);
+}
+
+.auth-entry-actions {
+  display: grid;
+  width: min(440px, 100%);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.auth-entry-button {
+  min-height: 54px;
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 255, 255, .86);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .95);
+  color: #44268f;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.auth-entry-primary {
+  border: 0;
+  background: linear-gradient(110deg, #8b5cf6, #4f46e5);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(27, 16, 75, .32);
+}
+
 @media (min-width: 1000px) {
-  .auth-backdrop {
+  .auth-backdrop:not(.auth-backdrop-welcome) {
     justify-items: end;
     padding-inline: clamp(32px, 8vw, 128px);
   }
+}
+
+@media (max-width: 480px) {
+  .auth-welcome { padding-inline: 16px; }
+  .auth-entry-actions { gap: 10px; }
+  .auth-entry-button { min-height: 50px; padding-inline: 10px; font-size: 14px; }
 }
 
 .auth-loading {

@@ -1161,7 +1161,7 @@ function App() {
         <main className="auth-loading-screen" aria-hidden="true" style={pixoraBackgroundStyle}>
           <div className="brand"><div className="brand-icon"><img src={pixoraIconUrl} alt="" /></div><span>PIX<span>ORA</span></span></div>
         </main>
-        <AuthDialog onClose={() => undefined} />
+        <AuthDialog onClose={() => undefined} startAtWelcome />
       </>
     );
   }
