@@ -4,6 +4,8 @@ import "./App.css";
 import Editor from './Editor';
 import { createProjectId, deleteProject, readProjects, saveProject, type ProjectRecord } from './projects';
 import AuthDialog from './AuthDialog';
+import InstallPrompt from './InstallPrompt';
+import { pixoraIconUrl } from './appAssets';
 import { createAiJob, createPhonePeCheckout, createPublicProjectLink, getAiBrandProfile, getAiCredits, getPublicProject, listCloudProjects, removeCloudProject, saveAiBrandProfile, saveCloudProject, supabase, trackProductEvent, type AuthUser } from './supabase';
 
 const categories = [
@@ -1147,7 +1149,7 @@ function App() {
   if (!authChecked) {
     return (
       <main className="auth-loading-screen" aria-live="polite">
-        <div className="brand"><div className="brand-icon"><img src="/Smartshare/pixora-icon.png" alt="" /></div><span>PIX<span>ORA</span></span></div>
+        <div className="brand"><div className="brand-icon"><img src={pixoraIconUrl} alt="" /></div><span>PIX<span>ORA</span></span></div>
         <p>Checking your workspace…</p>
       </main>
     );
@@ -1157,7 +1159,7 @@ function App() {
     return (
       <>
         <main className="auth-loading-screen" aria-hidden="true">
-          <div className="brand"><div className="brand-icon"><img src="/Smartshare/pixora-icon.png" alt="" /></div><span>PIX<span>ORA</span></span></div>
+          <div className="brand"><div className="brand-icon"><img src={pixoraIconUrl} alt="" /></div><span>PIX<span>ORA</span></span></div>
         </main>
         <AuthDialog onClose={() => undefined} />
       </>
@@ -1182,7 +1184,7 @@ function App() {
     return (
       <main className="public-share-page">
         <section className="public-share-card">
-          <div className="brand"><div className="brand-icon"><img src="/Smartshare/pixora-icon.png" alt="" /></div><span>PIX<span>ORA</span></span></div>
+          <div className="brand"><div className="brand-icon"><img src={pixoraIconUrl} alt="" /></div><span>PIX<span>ORA</span></span></div>
           <div className="eyebrow">SHARED DESIGN</div>
           <h1>{sharedProject.name}</h1>
           <p>This PIXORA design was shared with you.</p>
@@ -1193,6 +1195,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      {!authDialogOpen && <InstallPrompt />}
       <aside className={`sidebar ${sidebarExpanded ? 'sidebar-expanded' : ''}`}>
         <div className="sidebar-scroll-area">
           <button
@@ -1205,7 +1208,7 @@ function App() {
             {sidebarExpanded ? '×' : '☰'}
           </button>
           <div className="brand">
-            <div className="brand-icon"><img src="/Smartshare/pixora-icon.png" alt="" /></div>
+            <div className="brand-icon"><img src={pixoraIconUrl} alt="" /></div>
             <span>PIX<span>ORA</span></span>
           </div>
 

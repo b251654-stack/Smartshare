@@ -21,7 +21,16 @@ html, body, #root { height: 100%; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 
-.app-shell { height: 100vh; min-height: 100vh; display: flex; overflow: hidden; }
+.app-shell {
+  height: 100vh;
+  min-height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  display: flex;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
 
 /* SIDEBAR */
 .sidebar {
@@ -35,8 +44,7 @@ button { cursor: pointer; }
   flex-direction: column;
   min-height: 0;
   position: relative;
-  height: 100vh;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -210,7 +218,14 @@ button { cursor: pointer; }
 .profile > div:nth-child(2) strong { max-width: 125px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* MAIN AREA */
-.main-area { flex: 1; min-width: 0; height: 100vh; overflow-y: auto; overflow-x: hidden; }
+.main-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
 
 .topbar {
   height: 77px;
@@ -675,6 +690,7 @@ button { cursor: pointer; }
 .billing-card .hero-button { width: 100%; margin-top: 10px; justify-content: center; }
 .billing-note { text-align: center; color: #858497; font-size: 12px; margin-top: 18px; }
 .public-share-page { min-height: 100vh; display: grid; place-items: center; background: #f8f8fc; }
+.public-share-page { min-height: 100dvh; }
 .public-share-card { width: min(560px, calc(100% - 32px)); padding: 32px; border-radius: 20px; background: #fff; box-shadow: 0 20px 60px #4c3e7414; }
 .public-share-card h1 { margin: 8px 0; }
 .team-section, .admin-section { max-width: 860px; margin: 20px auto 60px; }
@@ -1481,6 +1497,10 @@ button { cursor: pointer; }
 .auth-dialog {
   position: relative;
   width: min(100%, 420px);
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 32px;
   border-radius: 18px;
   background: #fff;
@@ -1515,7 +1535,7 @@ button { cursor: pointer; }
 
 .pixora-install-banner {
   position: fixed;
-  top: 0;
+  top: env(safe-area-inset-top);
   left: 50%;
   z-index: 12001;
   display: flex;
@@ -2148,12 +2168,11 @@ button { cursor: pointer; }
   .sidebar.sidebar-expanded {
     position: fixed;
     z-index: 100;
-    inset: 0 auto 0 0;
+    inset: env(safe-area-inset-top) auto env(safe-area-inset-bottom) 0;
     width: 248px;
     min-width: 248px;
     flex-basis: 248px;
-    height: 100vh;
-    height: 100dvh;
+    height: auto;
     padding: 16px 14px;
     box-shadow: 12px 0 32px #24243830;
   }
@@ -2317,8 +2336,8 @@ button { cursor: pointer; }
 /* Fix: Left Sidebar Vertical Scrolling */
 
 .sidebar {
-  height: 100vh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   overflow: hidden;
   overflow-x: hidden;
   flex-shrink: 0;
@@ -2646,6 +2665,7 @@ button { cursor: pointer; }
 .auth-loading-screen {
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -3344,4 +3364,49 @@ html[data-theme="dark"] .account-dropdown button:hover {
     width: fit-content;
     margin: 0 0 12px auto;
   }
+}
+
+.ss-mobile-panel-close {
+  display: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: #f1edff;
+  color: #6847df;
+  font-size: 22px;
+}
+
+@media (max-width: 760px) {
+  .ss-editor {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ss-editor-body { position: relative; }
+
+  .ss-side-panel {
+    position: absolute;
+    z-index: 25;
+    right: 0;
+    bottom: 0;
+    left: 72px;
+    width: auto;
+    height: min(42dvh, 380px);
+    max-height: 100%;
+    border-top: 1px solid #e5e5ec;
+    border-right: 0;
+    box-shadow: 0 -8px 24px #24243820;
+  }
+
+  .ss-side-panel.ss-mobile-panel-closed {
+    visibility: hidden;
+    transform: translateY(100%);
+    pointer-events: none;
+  }
+
+  .ss-panel-heading { display: flex; align-items: center; justify-content: space-between; }
+  .ss-mobile-panel-close { display: grid; }
+  .ss-workspace { width: calc(100% - 72px); padding: 10px 8px; }
 }

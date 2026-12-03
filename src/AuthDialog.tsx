@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
+import { pixoraIconUrl } from './appAssets';
 
 type AuthDialogProps = {
   onClose: () => void;
@@ -202,7 +203,7 @@ export default function AuthDialog({ onClose }: AuthDialogProps) {
         aria-labelledby="auth-title"
       >
         <button className="auth-close" type="button" onClick={onClose} aria-label="Close sign in">×</button>
-        <div className="auth-mark"><img src="/Smartshare/pixora-icon.png" alt="" /></div>
+        <div className="auth-mark"><img src={pixoraIconUrl} alt="" /></div>
         <h2 id="auth-title">{heading}</h2>
         <p>{description}</p>
 

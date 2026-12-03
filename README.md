@@ -14,9 +14,11 @@ PIXORA is a browser-based design editor MVP built with React, TypeScript, and Vi
 
 ## Install PIXORA
 
-The responsive website runs in modern browsers on desktop and mobile devices. The website offers the browser's PWA install flow where available; it does not download an APK. The suggestion is hidden when PIXORA is opened as an installed app.
+The responsive website runs in modern browsers on desktop and mobile devices. After sign-in, browsers that support direct PWA installation show an **Install** prompt; it does not download an APK and is hidden when PIXORA is opened as an installed app.
 
-This repository does not yet include an Android Play Store package. Publishing one requires a separate Android app build and a Google Play developer account.
+## Android app
+
+The Android wrapper uses Capacitor with package ID `com.pixora.creative`. Run `npm run build:android` to build the web assets and sync them into the Android project, then open the `android` folder in Android Studio to run or create a release. This prepares the app source but does not publish it; Play Store release requires a signed Android App Bundle and a Google Play developer account.
 
 ## Connect Supabase
 

@@ -1,4 +1,5 @@
 import { createClient, FunctionsHttpError, type User } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
 import type { ProjectRecord } from './projects';
 
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -279,7 +280,10 @@ export async function createPublicProjectLink(
     .single();
 
   if (error) throw error;
-  return `${window.location.origin}${window.location.pathname.includes('/Smartshare/') ? '/Smartshare' : ''}/share/${data.token}`;
+  const siteUrl = Capacitor.isNativePlatform()
+    ? 'https://b251654-stack.github.io/Smartshare'
+    : `${window.location.origin}${window.location.pathname.includes('/Smartshare/') ? '/Smartshare' : ''}`;
+  return `${siteUrl}/share/${data.token}`;
 }
 
 export async function getPublicProject(

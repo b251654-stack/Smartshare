@@ -2,6 +2,10 @@ import { useCallback, useState, useRef, useEffect, type MouseEvent as ReactMouse
 import './App.css';
 import { readProjects, saveProject, type ProjectRecord } from './projects';
 import { createAiJob, getAiBrandProfile, hasPremiumSubscription, saveCloudProject } from './supabase';
+import { pixoraIconUrl } from './appAssets';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 type ShapeKind = 'rectangle' | 'circle' | 'triangle' | 'line' | 'arrow';
 type GradientDirection = 'horizontal' | 'vertical' | 'diagonal';
@@ -192,6 +196,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
   );
   const [projectName, setProjectName] = useState(savedProject?.name ?? 'Untitled design');
   const [activeTool, setActiveTool] = useState('Templates');
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(true);
   const [items, setItems] = useState<DesignItem[]>(() => savedProject?.design.items ?? []);
   const [selected, setSelected] = useState<number | null>(null);
   const [background, setBackground] = useState(() => savedProject?.design.background ?? '#ffffff');
@@ -910,7 +915,28 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
     return `${fileName || 'PIXORA-Design'}.${extension}`;
   };
 
-  const downloadBlob = (blob: Blob, fileName: string) => {
+  const downloadBlob = async (blob: Blob, fileName: string) => {
+    if (Capacitor.isNativePlatform()) {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string'
+          ? resolve(reader.result)
+          : reject(new Error('The design file could not be read.'));
+        reader.onerror = () => reject(reader.error ?? new Error('The design file could not be read.'));
+        reader.readAsDataURL(blob);
+      });
+      const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+      if (!base64) throw new Error('The design file could not be encoded.');
+
+      const { uri } = await Filesystem.writeFile({
+        path: fileName,
+        data: base64,
+        directory: Directory.Cache,
+      });
+      await Share.share({ title: fileName, url: uri, dialogTitle: 'Save or share your design' });
+      return;
+    }
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -919,7 +945,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const downloadSvg = () => {
+  const downloadSvg = async () => {
     if (premiumStatus !== 'premium') {
       setExportError(premiumStatus === 'checking'
         ? 'Checking your Premium status. Try again in a moment.'
@@ -936,7 +962,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
     try {
       const data = new XMLSerializer().serializeToString(svg);
       const blob = new Blob([data], { type: 'image/svg+xml;charset=utf-8' });
-      downloadBlob(blob, getExportFileName('svg'));
+      await downloadBlob(blob, getExportFileName('svg'));
       setExportError(null);
       setDownloadMenuOpen(false);
     } catch (error) {
@@ -1004,7 +1030,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
         );
       });
 
-      downloadBlob(blob, getExportFileName(format));
+      await downloadBlob(blob, getExportFileName(format));
       setDownloadMenuOpen(false);
     } catch (error) {
       console.error(`Could not export ${format.toUpperCase()}.`, error);
@@ -1357,7 +1383,7 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
   return (
     <div className="ss-editor">
       <header className="ss-topbar">
-        <div className="ss-brand"><img src="/Smartshare/pixora-icon.png" alt="" /><span>PIXORA</span></div>
+        <div className="ss-brand"><img src={pixoraIconUrl} alt="" /><span>PIXORA</span></div>
         <input
           className="ss-project-name"
           aria-label="Project name"
@@ -1458,7 +1484,10 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
             <button
               key={tool.name}
               className={activeTool === tool.name ? 'ss-tool-active' : ''}
-              onClick={() => setActiveTool(tool.name)}
+              onClick={() => {
+                setActiveTool(tool.name);
+                setMobilePanelOpen(true);
+              }}
               title={tool.name}
             >
               <span>{tool.icon}</span>
@@ -1467,9 +1496,17 @@ export default function Editor({ projectId, userId, onBack, onUpgrade }: EditorP
           ))}
         </aside>
 
-        <aside className="ss-side-panel" ref={sidePanelRef}>
+        <aside className={`ss-side-panel${mobilePanelOpen ? '' : ' ss-mobile-panel-closed'}`} ref={sidePanelRef}>
           <div className="ss-panel-heading">
             <h2>{activeTool}</h2>
+            <button
+              className="ss-mobile-panel-close"
+              type="button"
+              aria-label="Close tool panel"
+              onClick={() => setMobilePanelOpen(false)}
+            >
+              ×
+            </button>
           </div>
 
           {activeTool === 'Magic AI' && (
